@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Confirm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void:#050506;
+    --bg-rail:#000000;
+    --bg-panel:#0c0c0e;
+    --bg-panel-alt:#111113;
+    --bg-hover:#19191c;
+    --bg-composer:#131315;
+    --border:#1a1a1d;
+    --accent:#5b6eff;
+    --accent-dim:#2a2f6b;
+    --accent-deep:#3547d1;
+    --accent-2:#8ab4ff;
+    --on-accent:#ffffff;
+    --text:#e4e4e7;
+    --text-muted:#7a7a82;
+    --text-faint:#48484e;
+    --online:#3ddc84;
+    --danger:#ff5c6c;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;padding:0;}
+  @supports (height:100dvh){ html,body{height:100dvh;} }
+  body{
+    background:var(--bg-void);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--accent);color:var(--on-accent);}
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:#2a2a30;border-radius:8px;border:2px solid transparent;background-clip:padding-box;}
+  ::-webkit-scrollbar-thumb:hover{background:#38383f;background-clip:padding-box;}
+  a{color:var(--accent-2);}
+  button{font-family:inherit;cursor:pointer;}
+  input,textarea{font-family:inherit;}
+  *:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px;}
+
+  #app{display:flex;height:100vh;width:100vw;}
+  @supports (height:100dvh){ #app{height:100dvh;} }
+
+  /* ---------- SERVER RAIL ---------- */
+  #rail{width:72px;flex-shrink:0;background:var(--bg-rail);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:8px;overflow-y:auto;}
+  .server-icon{position:relative;width:48px;height:48px;border-radius:16px;background:var(--bg-panel);color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;transition:border-radius .18s ease,background .18s ease,color .18s ease;border:none;flex-shrink:0;}
+  .server-icon:hover{border-radius:14px;background:var(--accent-dim);color:#fff;}
+  .server-icon.active{border-radius:14px;background:var(--accent);color:var(--on-accent);}
+  .server-icon .rail-pip{position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:4px;height:0;border-radius:0 4px 4px 0;background:var(--text);transition:height .15s ease,background .15s ease;}
+  .server-icon:hover .rail-pip{height:20px;background:#fff;}
+  .server-icon.active .rail-pip{height:30px;background:var(--accent);}
+  .rail-divider{width:32px;height:2px;background:var(--border);border-radius:2px;margin:4px 0;}
+
+  /* ---------- CHANNEL SIDEBAR ---------- */
+  #sidebar{width:248px;flex-shrink:0;background:var(--bg-panel);display:flex;flex-direction:column;border-right:1px solid var(--border);}
+  #server-header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px;border-bottom:1px solid var(--border);box-shadow:0 1px 0 rgba(0,0,0,.3);flex-shrink:0;gap:8px;}
+  #server-header .name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  #server-header .name small{display:block;font-family:'IBM Plex Mono',monospace;font-weight:400;font-size:10px;color:var(--text-faint);letter-spacing:.5px;margin-top:2px;}
+  .invite-btn{flex-shrink:0;display:flex;align-items:center;gap:6px;background:var(--accent);color:var(--on-accent);border:none;padding:8px 12px;border-radius:8px;font-weight:700;font-size:12.5px;font-family:'Space Grotesk',sans-serif;white-space:nowrap;transition:filter .12s ease;}
+  .invite-btn:hover{filter:brightness(1.12);}
+  #channel-list{flex:1;overflow-y:auto;padding:12px 8px;}
+  .cat-label{display:flex;align-items:center;gap:4px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.8px;color:var(--text-faint);padding:8px 8px 4px;text-transform:uppercase;}
+  .channel-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;color:var(--text-muted);font-size:14.5px;font-weight:500;margin-bottom:1px;position:relative;border:none;background:none;width:100%;text-align:left;}
+  .channel-row .hash{font-size:15px;color:var(--text-faint);font-weight:600;}
+  .channel-row:hover{background:var(--bg-hover);color:var(--text);}
+  .channel-row.active{background:var(--bg-hover);color:var(--text);}
+  .channel-row.active .hash{color:var(--accent);}
+
+  #user-panel{height:56px;flex-shrink:0;background:var(--bg-panel-alt);display:flex;align-items:center;padding:0 8px;gap:8px;border-top:1px solid var(--border);}
+  .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-deep));display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;color:var(--on-accent);flex-shrink:0;position:relative;overflow:hidden;}
+  .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+  .avatar .status-dot{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:var(--online);border:2.5px solid var(--bg-panel-alt);}
+  #user-panel .who{flex:1;min-width:0;}
+  #user-panel .who .uname{font-size:13.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #user-panel .who .utag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #user-panel .icon-btn{background:none;border:none;color:var(--text-muted);width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+  #user-panel .icon-btn:hover{background:var(--bg-hover);color:var(--text);}
+  #user-panel .icon-btn.logout-btn:hover{background:rgba(255,92,108,.15);color:var(--danger);}
+  .cat-label{position:relative;}
+  .cat-add-btn{position:absolute;right:6px;top:4px;background:none;border:none;color:var(--text-faint);width:18px;height:18px;border-radius:4px;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;}
+  .cat-add-btn:hover{background:var(--bg-hover);color:var(--text);}
+
+  /* ---------- MAIN CHAT ---------- */
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg-void);}
+  #chat-header{height:56px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--border);box-shadow:0 1px 0 rgba(0,0,0,.3);}
+  #chat-header .hash{font-size:20px;color:var(--text-faint);font-weight:600;}
+  #chat-header .cname{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;}
+  #chat-header .topic{color:var(--text-faint);font-size:13px;padding-left:12px;margin-left:4px;border-left:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #chat-header .stamp-badge{margin-left:auto;display:flex;align-items:center;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.5px;color:var(--text-faint);border:1px solid var(--border);padding:4px 9px;border-radius:20px;flex-shrink:0;}
+  #chat-header .stamp-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--online);}
+  #chat-header .stamp-badge.syncing .dot{background:var(--accent);animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+  #messages{flex:1;overflow-y:auto;padding:18px 0 8px;display:flex;flex-direction:column;}
+  .date-divider{display:flex;align-items:center;gap:12px;margin:18px 20px 14px;color:var(--text-faint);font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.6px;text-transform:uppercase;}
+  .date-divider::before,.date-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  .msg-row{display:flex;gap:14px;padding:2px 20px 2px 18px;position:relative;}
+  .msg-row:hover{background:rgba(255,255,255,.015);}
+  .msg-row .gutter{width:38px;flex-shrink:0;display:flex;justify-content:center;}
+  .msg-row .gutter .avatar{margin-top:2px;font-size:15px;}
+  .msg-row .gutter .mini-time{display:none;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text-faint);margin-top:5px;}
+  .msg-row.grouped{padding-top:0;padding-bottom:0;margin-top:2px;}
+  .msg-row.grouped .gutter .avatar{display:none;}
+  .msg-row.grouped:hover .gutter .mini-time{display:block;}
+  .msg-row.grouped .head{display:none;}
+  .msg-body{flex:1;min-width:0;padding:3px 0;}
+  .msg-row .head{display:flex;align-items:baseline;gap:8px;margin-bottom:2px;}
+  .msg-row .head .who{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14.5px;color:var(--accent);}
+  .msg-row .head .ts{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);}
+  .msg-row .head .stamp{display:inline-flex;align-items:center;gap:3px;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.5px;color:var(--online);border:1px solid rgba(61,220,132,.35);background:rgba(61,220,132,.08);padding:1px 6px;border-radius:20px;opacity:0;transform:scale(.7);animation:stampIn .35s cubic-bezier(.2,1.4,.4,1) forwards;animation-delay:.1s;}
+  @keyframes stampIn{0%{opacity:0;transform:scale(1.8) rotate(-8deg);}60%{opacity:1;transform:scale(.9) rotate(2deg);}100%{opacity:1;transform:scale(1) rotate(-4deg);}}
+  .msg-text{font-size:14.5px;line-height:1.5;color:#dcdce0;word-wrap:break-word;white-space:pre-wrap;}
+  .msg-row.pending .msg-text{opacity:.55;}
+
+  #empty-hint{margin:auto;text-align:center;color:var(--text-faint);padding:40px;}
+  #empty-hint .big{font-family:'Space Grotesk',sans-serif;font-size:22px;color:var(--text-muted);margin-bottom:6px;font-weight:700;}
+
+  /* ---------- COMPOSER ---------- */
+  #composer-wrap{padding:0 20px 22px;flex-shrink:0;}
+  #composer{background:var(--bg-composer);border:1px solid var(--border);border-radius:14px;display:flex;align-items:flex-end;gap:8px;padding:10px 10px 10px 16px;}
+  #composer textarea{flex:1;background:none;border:none;color:var(--text);font-size:14.5px;line-height:1.4;resize:none;max-height:160px;padding:6px 0;}
+  #composer textarea::placeholder{color:var(--text-faint);}
+  #composer textarea:focus{outline:none;}
+  #send-stamp{width:38px;height:38px;flex-shrink:0;border-radius:11px;border:none;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:17px;transition:transform .12s ease,background .12s ease;}
+  #send-stamp:hover{background:#ffc45f;}
+  #send-stamp:active{transform:scale(.85) rotate(-6deg);}
+  #composer-hint{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);margin:8px 4px 0;display:flex;justify-content:space-between;}
+
+  /* ---------- OVERLAYS (login / settings) ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(6,6,7,.85);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+  .overlay.hidden{display:none;}
+  .card{width:380px;max-width:100%;max-height:90vh;overflow-y:auto;background:var(--bg-panel);border:1px solid var(--border);border-radius:16px;padding:30px 26px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+  .card .mark{width:52px;height:52px;border-radius:16px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:24px;font-weight:700;font-family:'Space Grotesk',sans-serif;transform:rotate(-4deg);}
+  .card h1{font-family:'Space Grotesk',sans-serif;font-size:21px;margin:0 0 4px;text-align:center;}
+  .card .sub{color:var(--text-faint);font-size:12.5px;margin:0 0 20px;font-family:'IBM Plex Mono',monospace;text-align:center;}
+  .field-label{font-size:11.5px;color:var(--text-muted);font-weight:600;margin:0 0 6px;display:block;letter-spacing:.2px;}
+  .card input, .card textarea{width:100%;background:var(--bg-panel-alt);border:1px solid var(--border);color:var(--text);padding:11px 13px;border-radius:9px;font-size:14px;margin-bottom:14px;}
+  .card input::placeholder, .card textarea::placeholder{color:var(--text-faint);}
+  .card textarea{resize:none;}
+  .code-row{position:relative;}
+  .code-row input{padding-right:76px;font-family:'IBM Plex Mono',monospace;letter-spacing:1px;}
+  .code-row .code-actions{position:absolute;right:8px;top:8px;display:flex;gap:4px;}
+  .code-row .code-actions button{background:var(--bg-hover);border:none;color:var(--text-muted);font-size:11px;padding:5px 8px;border-radius:6px;font-family:'Inter',sans-serif;}
+  .code-row .code-actions button:hover{color:var(--text);background:#2a2a30;}
+  .btn-primary{width:100%;background:var(--accent);color:var(--on-accent);border:none;padding:12px;border-radius:9px;font-weight:700;font-size:14px;font-family:'Space Grotesk',sans-serif;transition:background .12s ease;}
+  .btn-primary:hover{background:#ffc45f;}
+  .btn-secondary{width:100%;background:none;color:var(--text-muted);border:1px solid var(--border);padding:11px;border-radius:9px;font-weight:600;font-size:13.5px;margin-top:10px;}
+  .btn-secondary:hover{background:var(--bg-hover);color:var(--text);}
+  .btn-danger{width:100%;background:none;color:var(--danger);border:1px solid rgba(255,92,108,.35);padding:11px;border-radius:9px;font-weight:600;font-size:13.5px;margin-top:22px;}
+  .btn-danger:hover{background:rgba(255,92,108,.08);}
+  .err{color:var(--danger);font-size:12px;margin-top:-6px;margin-bottom:10px;min-height:14px;font-family:'IBM Plex Mono',monospace;}
+  .ok-msg{color:var(--online);font-size:12px;margin-top:-6px;margin-bottom:10px;font-family:'IBM Plex Mono',monospace;}
+
+  .tabs{display:flex;background:var(--bg-panel-alt);border-radius:9px;padding:3px;margin-bottom:18px;}
+  .tabs button{flex:1;background:none;border:none;color:var(--text-faint);font-size:13px;font-weight:600;padding:9px;border-radius:7px;}
+  .tabs button.active{background:var(--bg-hover);color:var(--text);}
+
+  .photo-row{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  .photo-actions{display:flex;flex-direction:column;gap:6px;}
+  .btn-file{background:var(--bg-panel-alt);border:1px solid var(--border);color:var(--text-muted);font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:8px;text-align:center;display:inline-block;}
+  .btn-file:hover{background:var(--bg-hover);color:var(--text);}
+  .btn-file-remove{background:none;color:var(--text-faint);border:1px solid var(--border);}
+  .btn-file-remove:hover{color:var(--danger);border-color:rgba(255,92,108,.35);}
+  .avatar-picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+  .avatar-opt{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid transparent;background:var(--bg-panel-alt);}
+  .avatar-opt.selected{border-color:var(--accent);}
+  .color-picker{display:flex;gap:8px;margin-bottom:16px;}
+  .color-opt{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0;}
+  .color-opt.selected{border-color:#fff;transform:scale(1.1);}
+
+  .settings-note{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint);line-height:1.5;background:var(--bg-panel-alt);border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-top:16px;}
+
+  .close-x{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--text-faint);font-size:18px;width:28px;height:28px;border-radius:6px;}
+  .close-x:hover{background:var(--bg-hover);color:var(--text);}
+
+  #my-identity{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border-radius:8px;padding:4px;margin:-4px;}
+  #my-identity:hover{background:var(--bg-hover);}
+  .msg-row .gutter .avatar, .msg-row .head .who{cursor:pointer;}
+  #profile-card{text-align:center;padding-top:0;overflow:hidden;}
+  #profile-banner{height:80px;margin:-30px -26px 0;background:linear-gradient(135deg,#5b6eff,#3547d1);}
+  #profile-popup-avatar{border:5px solid var(--bg-panel);margin-top:-36px!important;}
+  #profile-popup-name{margin-top:4px;}
+  .banner-opt-row{display:flex;gap:8px;justify-content:center;margin:6px 0 16px;flex-wrap:wrap;}
+  .banner-opt{width:34px;height:34px;border-radius:8px;border:2px solid transparent;flex-shrink:0;}
+  .banner-opt.selected{border-color:var(--text);}
+
+  #mobile-toggle-open{display:none;}
+  @media (max-width:820px){
+    #rail{width:60px;}
+    .server-icon{width:40px;height:40px;font-size:14px;}
+    #sidebar{position:fixed;left:60px;top:0;bottom:0;transform:translateX(-110%);transition:transform .2s ease;z-index:50;box-shadow:20px 0 40px rgba(0,0,0,.4);}
+    #sidebar.open{transform:translateX(0);}
+    #chat-header .topic{display:none;}
+    #mobile-toggle-open{display:flex;background:none;border:none;color:var(--text);font-size:18px;margin-right:6px;align-items:center;justify-content:center;}
+
+    /* alvos de toque maiores + sem zoom automático do iOS (inputs <16px disparam zoom) */
+    .channel-row{padding:11px 10px;font-size:15px;}
+    #composer textarea{font-size:16px;}
+    .card input, .card textarea{font-size:16px;}
+    #send-stamp{width:42px;height:42px;font-size:19px;}
+    #user-panel{height:60px;}
+    #user-panel .icon-btn{width:36px;height:36px;font-size:17px;}
+    .card{padding:24px 18px 20px;}
+    #composer-wrap{padding-bottom:calc(18px + env(safe-area-inset-bottom));}
+    #rail{padding-top:calc(12px + env(safe-area-inset-top));}
+  }
+</style>
+</head>
+<body>
+
+<!-- SDK "compat" do Firebase: script clássico (não-module), carrega e roda em
+     ordem, sem o efeito "defer" dos módulos ES. Mais previsível dentro de um
+     único arquivo HTML como este. -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyA7JcW_7_SgJpSmHpty-5yDWrKp31fE3jc",
+    authDomain: "confirm-9488c.firebaseapp.com",
+    projectId: "confirm-9488c",
+    storageBucket: "confirm-9488c.firebasestorage.app",
+    messagingSenderId: "1066623403372",
+    appId: "1:1066623403372:web:dd3e0873e643463a21df49",
+    measurementId: "G-97YS23CW0Q"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+</script>
+
+<div id="app">
+  <div id="rail"></div>
+
+  <div id="sidebar">
+    <div id="server-header">
+      <div class="name" id="server-name">—</div>
+      <button class="invite-btn" title="Convidar pessoas" onclick="generateInvite()">＋ Convidar</button>
+    </div>
+    <div id="channel-list"></div>
+    <div id="user-panel">
+      <div id="my-identity" onclick="openProfilePopup(me, true)">
+        <div class="avatar" id="my-avatar"><span class="status-dot"></span></div>
+        <div class="who">
+          <div class="uname" id="my-uname">—</div>
+          <div class="utag" id="my-status">online</div>
+        </div>
+      </div>
+      <button class="icon-btn" title="Configurações" onclick="openSettings()">⚙</button>
+      <button class="icon-btn logout-btn" title="Sair" onclick="switchDevice()">⏻</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="chat-header">
+      <button id="mobile-toggle-open" onclick="document.getElementById('sidebar').classList.add('open')">☰</button>
+      <span class="hash">#</span>
+      <span class="cname" id="header-cname">geral</span>
+      <span class="topic" id="header-topic">bem-vindo ao Confirm</span>
+      <span class="stamp-badge" id="sync-badge"><span class="dot"></span><span id="sync-label">AO VIVO</span></span>
+    </div>
+    <div id="messages"></div>
+    <div id="composer-wrap">
+      <div id="composer">
+        <textarea id="msg-input" rows="1" placeholder="Mensagem em #geral" onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
+        <button id="send-stamp" onclick="sendMessage()" title="Enviar (confirmar)">✓</button>
+      </div>
+      <div id="composer-hint"><span>Enter para confirmar e enviar · Shift+Enter para nova linha</span><span id="visible-note">visível para quem estiver neste servidor</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="overlay" id="login-overlay">
+  <div class="card">
+    <div class="mark">✓</div>
+    <h1>Confirm</h1>
+    <p class="sub">mensagem enviada é mensagem confirmada</p>
+
+    <div class="tabs">
+      <button id="tab-new" class="active" onclick="switchTab('new')">Criar perfil</button>
+      <button id="tab-login" onclick="switchTab('login')">Entrar com código</button>
+    </div>
+
+    <div id="tab-content-new">
+      <label class="field-label">Como podemos te chamar?</label>
+      <input id="new-username" placeholder="Seu nome ou apelido" maxlength="24">
+      <label class="field-label">Crie um código secreto (sua senha)</label>
+      <input id="new-code" placeholder="ex: girassol-217" maxlength="40">
+      <div class="err" id="new-err"></div>
+      <button class="btn-primary" onclick="doCreate()">Criar e entrar</button>
+    </div>
+
+    <div id="tab-content-login" style="display:none;">
+      <label class="field-label">Seu código secreto</label>
+      <input id="login-code" placeholder="Digite seu código" maxlength="40" onkeydown="if(event.key==='Enter')doLogin()">
+      <div class="err" id="login-err"></div>
+      <button class="btn-primary" onclick="doLogin()">Entrar</button>
+    </div>
+
+    <div class="settings-note">Este link é compartilhado: qualquer pessoa com o link vê os mesmos canais e mensagens. Guarde bem seu código — é ele que dá acesso ao seu perfil, inclusive em outro aparelho.</div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="overlay hidden" id="settings-overlay">
+  <div class="card" style="position:relative;">
+    <button class="close-x" onclick="closeSettings()">✕</button>
+    <div class="mark">⚙</div>
+    <h1>Configurações</h1>
+    <p class="sub">seu perfil, seu código, do seu jeito</p>
+
+    <label class="field-label">Nome de exibição</label>
+    <input id="set-username" maxlength="24">
+
+    <label class="field-label">Status</label>
+    <input id="set-status" maxlength="40" placeholder="ex: disponível, ocupado, brb...">
+
+    <label class="field-label">Foto de perfil</label>
+    <div class="photo-row">
+      <div class="avatar" id="set-photo-preview" style="width:56px;height:56px;font-size:22px;"></div>
+      <div class="photo-actions">
+        <label class="btn-file" for="photo-input">Escolher foto</label>
+        <input type="file" id="photo-input" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
+        <button type="button" class="btn-file btn-file-remove" id="photo-remove-btn" onclick="removePhoto()">Remover</button>
+      </div>
+    </div>
+    <div class="err" id="photo-err"></div>
+
+    <label class="field-label">Ou escolha um emoji</label>
+    <div class="avatar-picker" id="avatar-picker"></div>
+
+    <label class="field-label">Cor</label>
+    <div class="color-picker" id="color-picker"></div>
+
+    <label class="field-label">Cor do banner (perfil)</label>
+    <div class="banner-opt-row" id="banner-picker"></div>
+
+    <div class="err" id="set-err"></div>
+    <div class="ok-msg" id="set-ok"></div>
+    <button class="btn-primary" onclick="saveSettings()">Salvar alterações</button>
+
+    <label class="field-label" style="margin-top:20px;">Seu código de acesso</label>
+    <div class="code-row">
+      <input id="set-code" type="password" readonly>
+      <div class="code-actions">
+        <button onclick="toggleCodeVisibility()" id="code-toggle-btn">mostrar</button>
+        <button onclick="copyCode()">copiar</button>
+      </div>
+    </div>
+    <div class="settings-note">Use este código pra entrar no mesmo perfil em outro aparelho. Quem souber o código, acessa o perfil — não compartilhe com estranhos.</div>
+
+    <button class="btn-secondary" onclick="switchDevice()">Trocar de perfil neste aparelho</button>
+    <button class="btn-danger" onclick="wipeProfile()">Apagar meu perfil</button>
+  </div>
+</div>
+
+<!-- SERVIDORES: criar ou entrar com convite -->
+<div class="overlay hidden" id="server-overlay">
+  <div class="card" style="position:relative;">
+    <button class="close-x" onclick="closeServerOverlay()">✕</button>
+    <div class="mark">🧭</div>
+    <h1>Servidores</h1>
+    <p class="sub">crie o seu ou entre com um convite</p>
+
+    <div class="tabs">
+      <button id="stab-create" class="active" onclick="switchServerTab('create')">Criar servidor</button>
+      <button id="stab-join" onclick="switchServerTab('join')">Entrar com convite</button>
+    </div>
+
+    <div id="stab-content-create">
+      <label class="field-label">Nome do servidor</label>
+      <input id="server-name-input" placeholder="ex: Galera do cursinho" maxlength="30" onkeydown="if(event.key==='Enter')createServer()">
+      <div class="err" id="server-create-err"></div>
+      <button class="btn-primary" onclick="createServer()">Criar servidor</button>
+    </div>
+
+    <div id="stab-content-join" style="display:none;">
+      <label class="field-label">Código do convite</label>
+      <input id="invite-join-input" placeholder="ex: a1b2c3d4" onkeydown="if(event.key==='Enter')joinWithInvite()">
+      <div class="err" id="invite-join-err"></div>
+      <button class="btn-primary" onclick="joinWithInvite()">Entrar no servidor</button>
+    </div>
+
+    <div class="settings-note">Servidores são espaços separados: quem está só no seu servidor privado não vê nem conversa com quem está em outros servidores.</div>
+  </div>
+</div>
+
+<!-- CONVITE GERADO -->
+<div class="overlay hidden" id="invite-overlay">
+  <div class="card" style="position:relative;">
+    <button class="close-x" onclick="document.getElementById('invite-overlay').classList.add('hidden')">✕</button>
+    <div class="mark">✉️</div>
+    <h1>Convite gerado</h1>
+    <p class="sub">envie este código pra quem você quer convidar</p>
+    <div class="code-row">
+      <input id="invite-code-display" readonly style="font-family:'IBM Plex Mono',monospace;letter-spacing:2px;text-align:center;font-weight:600;">
+    </div>
+    <button class="btn-primary" onclick="copyInviteCode()">Copiar código</button>
+    <div class="ok-msg" id="invite-copy-ok" style="text-align:center;"></div>
+    <div class="settings-note">Quem colar esse código em "Entrar com convite" entra neste servidor. O código não expira — revogar convites ainda não está implementado.</div>
+  </div>
+</div>
+
+<!-- POPUP DE PERFIL -->
+<div class="overlay hidden" id="profile-overlay">
+  <div class="card" id="profile-card" style="position:relative;">
+    <button class="close-x" onclick="closeProfilePopup()">✕</button>
+    <div id="profile-banner"></div>
+    <div class="avatar" id="profile-popup-avatar" style="width:72px;height:72px;font-size:30px;margin:0 auto 12px;"></div>
+    <h1 id="profile-popup-name">—</h1>
+    <p class="sub" id="profile-popup-code"></p>
+    <p id="profile-popup-status" style="color:var(--text-muted);font-size:13px;margin:-10px 0 18px;"></p>
+    <div id="profile-popup-actions"></div>
+  </div>
+</div>
+
+<script>
+/* ---------------- CONFIG ---------------- */
+const DEFAULT_SERVER_ID = 'default';
+const DEFAULT_CHANNELS = [
+  {cat:'canais de texto', items:[
+    {id:'geral', topic:'bem-vindo ao Confirm — apresente-se aqui'},
+    {id:'ideias', topic:'sugestões e ideias soltas'},
+    {id:'ajuda', topic:'travou em algo? pergunte aqui'},
+  ]},
+  {cat:'off-topic', items:[
+    {id:'memes', topic:'só zoeira'},
+    {id:'musica', topic:'o que você está ouvindo?'},
+  ]}
+];
+
+const AVATAR_OPTS = ['😀','😎','🦊','🐼','🐸','🌵','🍄','🎧','🛰️','🔥','⚡','🌊'];
+const COLOR_OPTS = ['#f2a93b','#7c8bff','#3ddc84','#ff8fb1','#5ec8ff','#ffcf5c','#ff8a5c','#c792ea'];
+const BANNER_OPTS = [
+  'linear-gradient(135deg,#5b6eff,#3547d1)',
+  'linear-gradient(135deg,#3ddc84,#1a8f52)',
+  'linear-gradient(135deg,#ff8fb1,#d13f74)',
+  'linear-gradient(135deg,#ffcf5c,#e08a1e)',
+  'linear-gradient(135deg,#c792ea,#7c3fae)',
+  'linear-gradient(135deg,#5ec8ff,#1c78c4)'
+];
+
+function tsAgo(min){ return Date.now() - min*60000; }
+// Mensagens de exemplo — só semeadas no servidor padrão (Confirm HQ), nunca em
+// servidores criados por usuários (mesmo que tenham um canal chamado "geral").
+const SEED = {
+  geral: [
+    {user:'Confirm Bot', code:'__bot__', color:'#7c8bff', avatar:'✅', text:'Bem-vindo ao Confirm! Esse é o canal #geral. Manda um "oi" pra confirmar sua chegada 👋', ts:tsAgo(50)},
+    {user:'Marina', code:'__seed_marina__', color:'#f2a93b', avatar:'🌵', text:'gente esse app ficou bonito d+', ts:tsAgo(31)},
+    {user:'Diego', code:'__seed_diego__', color:'#3ddc84', avatar:'🎧', text:'ainda bem que dá pra editar o perfil depois', ts:tsAgo(12)},
+  ],
+  ideias: [{user:'Confirm Bot', code:'__bot__', color:'#7c8bff', avatar:'✅', text:'Sugestões de features ficam por aqui.', ts:tsAgo(200)}],
+  ajuda: [], memes: [], musica: []
+};
+
+/* ---------------- STATE ---------------- */
+let me = null; // {code, username, status, avatar, color, servers:[serverId,...]}
+let myServers = {};       // serverId -> {id, name, ownerCode, channels}
+let activeServerId = null;
+let activeChannel = null;
+let messagesCache = {};
+let unsubscribeMessages = null;
+
+/* ---------------- STORAGE HELPERS (Firestore) ---------------- */
+// "shared" data = coisas que todo mundo vê (perfis). Fica na coleção shared_kv,
+// um documento por chave, pra manter a mesma "forma" (getShared/setShared) do
+// código original.
+async function getShared(key){
+  try{
+    const snap = await db.collection('shared_kv').doc(key).get();
+    return snap.exists ? snap.data().value : null;
+  }catch(e){ console.error('getShared', e); return null; }
+}
+async function setShared(key, value){
+  try{ await db.collection('shared_kv').doc(key).set({ value }); return true; }
+  catch(e){ console.error('setShared', e); return false; }
+}
+async function deleteSharedKV(key){
+  try{ await db.collection('shared_kv').doc(key).delete(); }catch(e){ console.error('deleteSharedKV', e); }
+}
+
+// "personal" data = só deste aparelho (qual é o "meu código" salvo). Isso nunca
+// precisou de banco de dados — localStorage é o lugar certo e funciona em
+// qualquer host (Netlify, Vercel, etc).
+async function getPersonal(key){
+  try{ const v = localStorage.getItem('confirm:'+key); return v ? JSON.parse(v) : null; }
+  catch(e){ return null; }
+}
+async function setPersonal(key, value){
+  try{ localStorage.setItem('confirm:'+key, JSON.stringify(value)); return true; }
+  catch(e){ return false; }
+}
+async function deletePersonal(key){
+  try{ localStorage.removeItem('confirm:'+key); }catch(e){}
+}
+
+function normalizeCode(c){ return c.trim().toLowerCase().replace(/\s+/g,'-'); }
+
+/* ---------------- AUTH ---------------- */
+async function doCreate(){
+  const uname = document.getElementById('new-username').value.trim();
+  const codeRaw = document.getElementById('new-code').value.trim();
+  const err = document.getElementById('new-err');
+  err.textContent = '';
+  if(uname.length < 2){ err.textContent = 'Digite um nome com pelo menos 2 caracteres.'; return; }
+  if(codeRaw.length < 4){ err.textContent = 'O código precisa ter pelo menos 4 caracteres.'; return; }
+  const code = normalizeCode(codeRaw);
+
+  const existing = await getShared('profile:'+code);
+  if(existing){ err.textContent = 'Esse código já está em uso. Escolha outro ou entre com ele na aba "Entrar".'; return; }
+
+  const idx = COLOR_OPTS.length ? Math.floor(Math.random()*COLOR_OPTS.length) : 0;
+  const profile = {
+    code, username: uname, status:'confirmado ✓',
+    avatar: AVATAR_OPTS[idx % AVATAR_OPTS.length], photo: null, color: COLOR_OPTS[idx],
+    banner: BANNER_OPTS[idx % BANNER_OPTS.length],
+    createdAt: Date.now(), servers: []
+  };
+  await setShared('profile:'+code, profile);
+  await setPersonal('mycode', code);
+  me = profile;
+  await enterApp();
+}
+
+async function doLogin(){
+  const codeRaw = document.getElementById('login-code').value.trim();
+  const err = document.getElementById('login-err');
+  err.textContent = '';
+  if(!codeRaw){ err.textContent = 'Digite seu código.'; return; }
+  const code = normalizeCode(codeRaw);
+  const profile = await getShared('profile:'+code);
+  if(!profile){ err.textContent = 'Código não encontrado. Confira e tente de novo.'; return; }
+  await setPersonal('mycode', code);
+  me = profile;
+  await enterApp();
+}
+
+function switchTab(tab){
+  document.getElementById('tab-new').classList.toggle('active', tab==='new');
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('tab-content-new').style.display = tab==='new' ? 'block':'none';
+  document.getElementById('tab-content-login').style.display = tab==='login' ? 'block':'none';
+}
+
+async function ensureDefaultServer(){
+  const ref = db.collection('servers').doc(DEFAULT_SERVER_ID);
+  const snap = await ref.get();
+  if(!snap.exists){
+    try{
+      await ref.set({ name: 'Confirm HQ', ownerCode: '__system__', createdAt: Date.now(), channels: DEFAULT_CHANNELS });
+    }catch(e){ console.error('ensureDefaultServer', e); }
+  }
+}
+
+async function enterApp(){
+  document.getElementById('login-overlay').classList.add('hidden');
+  if(!me.servers) me.servers = [];
+  renderMe();
+
+  await ensureDefaultServer();
+  if(!me.servers.includes(DEFAULT_SERVER_ID)){
+    me.servers.unshift(DEFAULT_SERVER_ID);
+    await setShared('profile:'+me.code, me);
+  }
+
+  await Promise.all(me.servers.map(async (id)=>{
+    if(myServers[id]) return;
+    try{
+      const snap = await db.collection('servers').doc(id).get();
+      if(snap.exists) myServers[id] = { id, ...snap.data() };
+    }catch(e){ console.error('load server', id, e); }
+  }));
+
+  renderServerRail();
+  const startServer = me.servers.find(id=>myServers[id]) || DEFAULT_SERVER_ID;
+  await switchServer(startServer);
+}
+
+/* ---------------- SERVIDORES ---------------- */
+function randId(len){
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let s=''; for(let i=0;i<len;i++) s += chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+
+function renderServerRail(){
+  const rail = document.getElementById('rail');
+  rail.innerHTML = '';
+  (me.servers||[]).forEach(id=>{
+    const s = myServers[id];
+    if(!s) return;
+    const btn = document.createElement('button');
+    btn.className = 'server-icon' + (id===activeServerId ? ' active':'');
+    btn.title = s.name;
+    btn.innerHTML = `<span class="rail-pip"></span>${escapeHtml((s.name||'?').trim().charAt(0).toUpperCase() || '?')}`;
+    btn.onclick = ()=> switchServer(id);
+    rail.appendChild(btn);
+  });
+  const divider = document.createElement('div');
+  divider.className = 'rail-divider';
+  rail.appendChild(divider);
+  const addBtn = document.createElement('button');
+  addBtn.className = 'server-icon';
+  addBtn.title = 'Criar ou entrar em servidor';
+  addBtn.style.color = 'var(--online)';
+  addBtn.textContent = '+';
+  addBtn.onclick = openServerOverlay;
+  rail.appendChild(addBtn);
+}
+
+async function switchServer(serverId){
+  if(!serverId) return;
+  activeServerId = serverId;
+  let s = myServers[serverId];
+  if(!s){
+    const snap = await db.collection('servers').doc(serverId).get();
+    if(!snap.exists) return;
+    s = { id: serverId, ...snap.data() };
+    myServers[serverId] = s;
+  }
+  document.getElementById('server-name').textContent = s.name;
+  renderServerRail();
+  renderChannels();
+  const first = (s.channels[0] && s.channels[0].items[0]) || null;
+  document.getElementById('sidebar').classList.remove('open');
+  await switchChannel(first ? first.id : null);
+}
+
+async function joinServerLocally(serverId, serverData){
+  myServers[serverId] = { id: serverId, ...serverData };
+  me.servers = me.servers || [];
+  if(!me.servers.includes(serverId)){
+    me.servers.push(serverId);
+    await setShared('profile:'+me.code, me);
+  }
+  renderServerRail();
+  await switchServer(serverId);
+}
+
+function openServerOverlay(){
+  document.getElementById('server-name-input').value = '';
+  document.getElementById('invite-join-input').value = '';
+  document.getElementById('server-create-err').textContent = '';
+  document.getElementById('invite-join-err').textContent = '';
+  switchServerTab('create');
+  document.getElementById('server-overlay').classList.remove('hidden');
+}
+function closeServerOverlay(){ document.getElementById('server-overlay').classList.add('hidden'); }
+function switchServerTab(tab){
+  document.getElementById('stab-create').classList.toggle('active', tab==='create');
+  document.getElementById('stab-join').classList.toggle('active', tab==='join');
+  document.getElementById('stab-content-create').style.display = tab==='create' ? 'block':'none';
+  document.getElementById('stab-content-join').style.display = tab==='join' ? 'block':'none';
+}
+
+async function createServer(){
+  const nameInput = document.getElementById('server-name-input');
+  const err = document.getElementById('server-create-err');
+  const name = nameInput.value.trim();
+  err.textContent = '';
+  if(name.length < 2){ err.textContent = 'Dê um nome com pelo menos 2 caracteres.'; return; }
+
+  const serverId = randId(10);
+  const serverData = {
+    name, ownerCode: me.code, createdAt: Date.now(),
+    channels: [{cat:'canais de texto', items:[{id:'geral', topic:'canal geral'}]}]
+  };
+  try{
+    await db.collection('servers').doc(serverId).set(serverData);
+    await joinServerLocally(serverId, serverData);
+    closeServerOverlay();
+  }catch(e){ console.error('createServer', e); err.textContent = 'Não consegui criar o servidor. Tente de novo.'; }
+}
+
+async function joinWithInvite(){
+  const input = document.getElementById('invite-join-input');
+  const err = document.getElementById('invite-join-err');
+  err.textContent = '';
+  const code = input.value.trim().toLowerCase();
+  if(!code){ err.textContent = 'Cole um código de convite.'; return; }
+
+  try{
+    const snap = await db.collection('invites').doc(code).get();
+    if(!snap.exists){ err.textContent = 'Convite não encontrado.'; return; }
+    const { serverId } = snap.data();
+    const serverSnap = await db.collection('servers').doc(serverId).get();
+    if(!serverSnap.exists){ err.textContent = 'Esse servidor não existe mais.'; return; }
+
+    if((me.servers||[]).includes(serverId)){
+      myServers[serverId] = { id: serverId, ...serverSnap.data() };
+      await switchServer(serverId);
+      closeServerOverlay();
+      return;
+    }
+    await joinServerLocally(serverId, serverSnap.data());
+    closeServerOverlay();
+  }catch(e){ console.error('joinWithInvite', e); err.textContent = 'Não consegui entrar. Tente de novo.'; }
+}
+
+async function generateInvite(){
+  if(!activeServerId) return;
+  const code = randId(8);
+  try{
+    await db.collection('invites').doc(code).set({ serverId: activeServerId, createdBy: me.code, createdAt: Date.now() });
+    document.getElementById('invite-code-display').value = code;
+    document.getElementById('invite-copy-ok').textContent = '';
+    document.getElementById('invite-overlay').classList.remove('hidden');
+  }catch(e){ console.error('generateInvite', e); }
+}
+async function copyInviteCode(){
+  const code = document.getElementById('invite-code-display').value;
+  const ok = document.getElementById('invite-copy-ok');
+  try{ await navigator.clipboard.writeText(code); ok.textContent = 'Copiado!'; setTimeout(()=> ok.textContent='', 2000); }
+  catch(e){ ok.textContent = 'Selecione o código e copie manualmente.'; }
+}
+
+/* ---------------- POPUP DE PERFIL ---------------- */
+function openProfilePopup(entity, isSelf){
+  if(!entity) return;
+  document.getElementById('profile-popup-name').textContent = entity.username || entity.user || '—';
+  document.getElementById('profile-popup-code').textContent = isSelf ? ('código: ' + entity.code) : '';
+  document.getElementById('profile-popup-status').textContent = isSelf ? (entity.status || '') : '';
+  document.getElementById('profile-banner').style.background = entity.banner || BANNER_OPTS[0];
+
+  const av = document.getElementById('profile-popup-avatar');
+  av.style.background = entity.photo ? '#000' : `linear-gradient(135deg, ${entity.color||'#888'}, ${entity.color||'#888'}aa)`;
+  av.innerHTML = avatarInnerHtml(entity);
+
+  const actions = document.getElementById('profile-popup-actions');
+  actions.innerHTML = '';
+  if(isSelf){
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn-primary';
+    editBtn.textContent = 'Editar perfil';
+    editBtn.onclick = ()=>{ closeProfilePopup(); openSettings(); };
+    actions.appendChild(editBtn);
+  } else {
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'btn-secondary';
+    copyBtn.textContent = 'Copiar nome';
+    copyBtn.onclick = ()=> navigator.clipboard.writeText(entity.username || entity.user || '').catch(()=>{});
+    actions.appendChild(copyBtn);
+  }
+  document.getElementById('profile-overlay').classList.remove('hidden');
+}
+function closeProfilePopup(){ document.getElementById('profile-overlay').classList.add('hidden'); }
+
+/* ---------------- ME / UI ---------------- */
+function renderMe(){
+  document.getElementById('my-uname').textContent = me.username;
+  document.getElementById('my-status').textContent = me.status || 'online';
+  const av = document.getElementById('my-avatar');
+  av.style.background = me.photo ? '#000' : `linear-gradient(135deg, ${me.color}, ${me.color}aa)`;
+  av.innerHTML = `${avatarInnerHtml(me)}<span class="status-dot"></span>`;
+}
+
+function renderChannels(){
+  const list = document.getElementById('channel-list');
+  list.innerHTML = '';
+  const s = myServers[activeServerId];
+  if(!s) return;
+  s.channels.forEach((group, catIndex)=>{
+    const label = document.createElement('div');
+    label.className = 'cat-label';
+    label.innerHTML = `<span>${escapeHtml(group.cat)}</span>`;
+    const addBtn = document.createElement('button');
+    addBtn.className = 'cat-add-btn';
+    addBtn.title = 'Criar canal';
+    addBtn.textContent = '+';
+    addBtn.onclick = ()=> addChannelToCategory(catIndex);
+    label.appendChild(addBtn);
+    list.appendChild(label);
+    group.items.forEach(ch=>{
+      const row = document.createElement('button');
+      row.className = 'channel-row' + (ch.id===activeChannel ? ' active':'');
+      row.innerHTML = `<span class="hash">#</span><span>${escapeHtml(ch.id)}</span>`;
+      row.onclick = ()=> switchChannel(ch.id);
+      list.appendChild(row);
+    });
+  });
+}
+
+async function addChannelToCategory(catIndex){
+  const s = myServers[activeServerId];
+  if(!s) return;
+  let name = prompt('Nome do novo canal (sem # e sem espaços):');
+  if(!name) return;
+  name = name.trim().toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9\-]/g,'');
+  if(!name){ alert('Nome inválido — use letras, números ou hífen.'); return; }
+  const exists = s.channels.flatMap(g=>g.items).some(c=>c.id===name);
+  if(exists){ alert('Já existe um canal com esse nome.'); return; }
+
+  s.channels[catIndex].items.push({ id: name, topic: '' });
+  try{
+    await db.collection('servers').doc(activeServerId).update({ channels: s.channels });
+    myServers[activeServerId] = s;
+    renderChannels();
+    switchChannel(name);
+  }catch(e){ console.error('addChannelToCategory', e); alert('Não consegui criar o canal. Tente de novo.'); }
+}
+
+async function switchChannel(id){
+  if(!id) return;
+  activeChannel = id;
+  const s = myServers[activeServerId];
+  const ch = s ? s.channels.flatMap(g=>g.items).find(c=>c.id===id) : null;
+  document.getElementById('header-cname').textContent = id;
+  document.getElementById('header-topic').textContent = ch ? ch.topic : '';
+  document.getElementById('msg-input').placeholder = `Mensagem em #${id}`;
+  renderChannels();
+  document.getElementById('sidebar').classList.remove('open');
+  await loadAndRenderMessages(activeServerId, id);
+  document.getElementById('msg-input').focus();
+}
+
+/* ---------------- MESSAGES (tempo real via Firestore) ---------------- */
+// Cada canal fica em servers/{serverId}/channels/{channelId}/messages —
+// isolado por servidor, e sem precisar de índice composto (orderBy sozinho).
+function messagesRefFor(serverId, channelId){
+  return db.collection('servers').doc(serverId).collection('channels').doc(channelId).collection('messages');
+}
+
+// Semeia as mensagens de exemplo só uma vez, mesmo se vários usuários abrirem
+// o canal vazio ao mesmo tempo. Uma transação cria um "cadeado" — só quem
+// ganha a transação (o primeiro) escreve as mensagens; os outros desistem.
+// Isso corrige o bug de duplicar/baguncar mensagens quando um usuário novo entra.
+async function seedChannelOnce(serverId, channelId){
+  if(serverId !== DEFAULT_SERVER_ID || !SEED[channelId] || !SEED[channelId].length) return;
+  const lockRef = db.collection('servers').doc(serverId).collection('_seedLocks').doc(channelId);
+  try{
+    await db.runTransaction(async (tx)=>{
+      const lockSnap = await tx.get(lockRef);
+      if(lockSnap.exists) throw new Error('já semeado');
+      tx.set(lockRef, { seededAt: Date.now() });
+    });
+  }catch(e){
+    return; // outro cliente já pegou o cadeado
+  }
+  for(const m of SEED[channelId]){
+    try{ await messagesRefFor(serverId, channelId).add(m); }catch(err){ console.error('seed', err); }
+  }
+}
+
+async function loadAndRenderMessages(serverId, channelId){
+  setSyncing(true);
+  if(unsubscribeMessages){ unsubscribeMessages(); unsubscribeMessages = null; }
+
+  return new Promise((resolve)=>{
+    let checkedSeed = false;
+    const q = messagesRefFor(serverId, channelId).orderBy('ts','asc').limit(300);
+    unsubscribeMessages = q.onSnapshot((snap)=>{
+      // serverTimestamps:'estimate' evita que uma mensagem seja exibida com
+      // ts nulo por uma fração de segundo enquanto o servidor confirma o horário.
+      let arr = snap.docs.map(d=>d.data({serverTimestamps:'estimate'}));
+      arr.sort((a,b)=>tsMillis(a.ts)-tsMillis(b.ts)); // ordena pelo horário do SERVIDOR, não do aparelho de cada um
+
+      if(arr.length === 0 && !checkedSeed){
+        checkedSeed = true;
+        seedChannelOnce(serverId, channelId);
+      }
+
+      messagesCache[channelId] = arr;
+      setSyncing(false);
+      if(serverId === activeServerId && channelId === activeChannel) renderMessages();
+      resolve();
+    }, (err)=>{
+      console.error('onSnapshot messages', err);
+      setSyncing(false);
+      resolve();
+    });
+  });
+}
+
+// Converte um campo ts (pode ser: número antigo, Firestore Timestamp, ou
+// null enquanto uma escrita própria ainda não foi confirmada pelo servidor)
+// para milissegundos, sempre baseado no relógio do SERVIDOR quando disponível.
+function tsMillis(ts){
+  if(ts == null) return Date.now();
+  if(typeof ts === 'number') return ts;
+  if(typeof ts.toMillis === 'function') return ts.toMillis();
+  return Date.now();
+}
+function fmtTime(ts){ return new Date(tsMillis(ts)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function fmtFullDateTime(ts){ return new Date(tsMillis(ts)).toLocaleString('pt-BR'); }
+function fmtDateLabel(ts){
+  const d = new Date(tsMillis(ts)), today = new Date();
+  if(d.toDateString()===today.toDateString()) return 'hoje';
+  return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'long'});
+}
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+function avatarInnerHtml(entity){
+  if(entity && entity.photo){
+    return `<img src="${entity.photo}" alt="">`;
+  }
+  return escapeHtml(entity && entity.avatar ? entity.avatar : '💬');
+}
+
+function renderMessages(){
+  const box = document.getElementById('messages');
+  const msgs = messagesCache[activeChannel] || [];
+  const wasAtBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+  box.innerHTML = '';
+
+  if(msgs.length===0){
+    const hint = document.createElement('div');
+    hint.id = 'empty-hint';
+    hint.innerHTML = `<div class="big">#${activeChannel} está quietinho</div>Seja o primeiro a confirmar presença.`;
+    box.appendChild(hint);
+    return;
+  }
+
+  let lastUser = null, lastDateLabel = null;
+  msgs.forEach(m=>{
+    // Cada horário exibido usa o fuso horário do próprio aparelho de quem está
+    // vendo — o dado salvo é um carimbo de tempo absoluto (ts), então a ordem
+    // das mensagens é a mesma pra todo mundo, só a hora mostrada muda.
+    const dateLabel = fmtDateLabel(m.ts);
+    if(dateLabel !== lastDateLabel){
+      const div = document.createElement('div');
+      div.className = 'date-divider';
+      div.textContent = dateLabel;
+      box.appendChild(div);
+      lastDateLabel = dateLabel;
+      lastUser = null;
+    }
+    const grouped = lastUser === m.code;
+    const row = document.createElement('div');
+    row.className = 'msg-row' + (grouped ? ' grouped':'');
+    row.innerHTML = `
+      <div class="gutter">
+        <div class="avatar" style="background:${m.photo ? '#000' : `linear-gradient(135deg,${m.color},${m.color}cc)`}">${avatarInnerHtml(m)}</div>
+        <div class="mini-time" title="${escapeHtml(fmtFullDateTime(m.ts))}">${fmtTime(m.ts)}</div>
+      </div>
+      <div class="msg-body">
+        <div class="head">
+          <span class="who" style="color:${m.color}">${escapeHtml(m.user)}</span>
+          <span class="ts" title="${escapeHtml(fmtFullDateTime(m.ts))}">${fmtTime(m.ts)}</span>
+          ${(Date.now() - tsMillis(m.ts) < 4000) ? '<span class="stamp">✓ confirmado</span>' : ''}
+        </div>
+        <div class="msg-text">${escapeHtml(m.text)}</div>
+      </div>`;
+    box.appendChild(row);
+
+    const isSelf = m.code === (me && me.code);
+    const openThisProfile = ()=> openProfilePopup(m, isSelf);
+    const avatarEl = row.querySelector('.gutter .avatar');
+    const whoEl = row.querySelector('.head .who');
+    if(avatarEl) avatarEl.onclick = openThisProfile;
+    if(whoEl) whoEl.onclick = openThisProfile;
+
+    lastUser = m.code;
+  });
+
+  if(wasAtBottom) box.scrollTop = box.scrollHeight;
+}
+
+function autoGrow(el){ el.style.height='auto'; el.style.height = Math.min(el.scrollHeight,160)+'px'; }
+function handleKey(e){ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); } }
+
+async function sendMessage(){
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if(!text || !me || !activeServerId || !activeChannel) return;
+
+  const stampBtn = document.getElementById('send-stamp');
+  stampBtn.style.transform = 'scale(.8) rotate(-10deg)';
+  setTimeout(()=> stampBtn.style.transform = '', 140);
+
+  // ts vem do relógio do SERVIDOR do Firestore, não do aparelho de quem envia —
+  // assim a ordem das mensagens fica correta mesmo se o celular de alguém
+  // estiver com a hora ou o fuso errado.
+  const msg = { user: me.username, code: me.code, color: me.color, avatar: me.avatar, photo: me.photo || null, text, ts: firebase.firestore.FieldValue.serverTimestamp() };
+  input.value = '';
+  autoGrow(input);
+
+  // Cada mensagem é um documento próprio (sem sobrescrever array e sem
+  // risco de "clobbering" quando duas pessoas mandam mensagem ao mesmo tempo).
+  // O onSnapshot ativo já atualiza a tela sozinho quando o Firestore confirma.
+  try{
+    await messagesRefFor(activeServerId, activeChannel).add(msg);
+  }catch(e){
+    console.error('sendMessage', e);
+  }
+}
+
+/* ---------------- STATUS "AO VIVO" ---------------- */
+function setSyncing(on){
+  document.getElementById('sync-badge').classList.toggle('syncing', on);
+  document.getElementById('sync-label').textContent = on ? 'SINCRONIZANDO' : 'AO VIVO';
+}
+
+/* ---------------- SETTINGS ---------------- */
+let settingsCodeVisible = false;
+let currentPhotoData = null;
+function openSettings(){
+  document.getElementById('set-username').value = me.username;
+  document.getElementById('set-status').value = me.status || '';
+  document.getElementById('set-code').value = me.code;
+  settingsCodeVisible = false;
+  document.getElementById('set-code').type = 'password';
+  document.getElementById('code-toggle-btn').textContent = 'mostrar';
+  document.getElementById('set-err').textContent = '';
+  document.getElementById('set-ok').textContent = '';
+  document.getElementById('photo-err').textContent = '';
+
+  currentPhotoData = me.photo || null;
+  updatePhotoPreview();
+
+  const ap = document.getElementById('avatar-picker');
+  ap.innerHTML = '';
+  AVATAR_OPTS.forEach(a=>{
+    const b = document.createElement('button');
+    b.className = 'avatar-opt' + (a===me.avatar && !currentPhotoData ? ' selected':'');
+    b.textContent = a;
+    b.type = 'button';
+    b.onclick = ()=>{
+      ap.querySelectorAll('.avatar-opt').forEach(x=>x.classList.remove('selected'));
+      b.classList.add('selected');
+      currentPhotoData = null;
+      updatePhotoPreview();
+    };
+    ap.appendChild(b);
+  });
+
+  const cp = document.getElementById('color-picker');
+  cp.innerHTML = '';
+  COLOR_OPTS.forEach(c=>{
+    const b = document.createElement('button');
+    b.className = 'color-opt' + (c===me.color ? ' selected':'');
+    b.style.background = c;
+    b.type = 'button';
+    b.onclick = ()=>{ cp.querySelectorAll('.color-opt').forEach(x=>x.classList.remove('selected')); b.classList.add('selected'); };
+    cp.appendChild(b);
+  });
+
+  const bp = document.getElementById('banner-picker');
+  bp.innerHTML = '';
+  const currentBanner = me.banner || BANNER_OPTS[0];
+  BANNER_OPTS.forEach(grad=>{
+    const b = document.createElement('button');
+    b.className = 'banner-opt' + (grad===currentBanner ? ' selected':'');
+    b.style.background = grad;
+    b.type = 'button';
+    b.onclick = ()=>{ bp.querySelectorAll('.banner-opt').forEach(x=>x.classList.remove('selected')); b.classList.add('selected'); };
+    bp.appendChild(b);
+  });
+
+  document.getElementById('settings-overlay').classList.remove('hidden');
+}
+function closeSettings(){ document.getElementById('settings-overlay').classList.add('hidden'); }
+
+function updatePhotoPreview(){
+  const prev = document.getElementById('set-photo-preview');
+  const removeBtn = document.getElementById('photo-remove-btn');
+  if(currentPhotoData){
+    prev.style.background = '#000';
+    prev.innerHTML = `<img src="${currentPhotoData}" alt="">`;
+    removeBtn.style.display = 'inline-block';
+  } else {
+    const selEmoji = document.querySelector('.avatar-opt.selected');
+    const emoji = selEmoji ? selEmoji.textContent : (me.avatar || '💬');
+    prev.style.background = `linear-gradient(135deg, ${me.color}, ${me.color}aa)`;
+    prev.innerHTML = escapeHtml(emoji);
+    removeBtn.style.display = 'none';
+  }
+}
+
+function handlePhotoUpload(event){
+  const file = event.target.files && event.target.files[0];
+  const err = document.getElementById('photo-err');
+  err.textContent = '';
+  if(!file) return;
+  if(!file.type.startsWith('image/')){ err.textContent = 'Escolha um arquivo de imagem.'; return; }
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const img = new Image();
+    img.onload = function(){
+      // redimensiona pra um quadrado pequeno, mantendo o app leve
+      const size = 160;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide)/2, sy = (img.height - minSide)/2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      currentPhotoData = canvas.toDataURL('image/jpeg', 0.75);
+      updatePhotoPreview();
+    };
+    img.onerror = function(){ err.textContent = 'Não consegui abrir essa imagem.'; };
+    img.src = e.target.result;
+  };
+  reader.onerror = function(){ err.textContent = 'Não consegui ler esse arquivo.'; };
+  reader.readAsDataURL(file);
+}
+
+function removePhoto(){
+  currentPhotoData = null;
+  document.getElementById('photo-input').value = '';
+  const firstEmoji = document.querySelector('.avatar-opt');
+  if(firstEmoji && !document.querySelector('.avatar-opt.selected')) firstEmoji.classList.add('selected');
+  updatePhotoPreview();
+}
+
+function toggleCodeVisibility(){
+  settingsCodeVisible = !settingsCodeVisible;
+  document.getElementById('set-code').type = settingsCodeVisible ? 'text' : 'password';
+  document.getElementById('code-toggle-btn').textContent = settingsCodeVisible ? 'ocultar' : 'mostrar';
+}
+async function copyCode(){
+  try{
+    await navigator.clipboard.writeText(me.code);
+    const ok = document.getElementById('set-ok');
+    ok.textContent = 'Código copiado!';
+    setTimeout(()=> ok.textContent='', 2000);
+  }catch(e){
+    document.getElementById('set-code').type='text';
+    settingsCodeVisible = true;
+    document.getElementById('code-toggle-btn').textContent='ocultar';
+  }
+}
+
+async function saveSettings(){
+  const uname = document.getElementById('set-username').value.trim();
+  const status = document.getElementById('set-status').value.trim();
+  const err = document.getElementById('set-err');
+  const ok = document.getElementById('set-ok');
+  err.textContent = ''; ok.textContent = '';
+  if(uname.length < 2){ err.textContent = 'O nome precisa ter pelo menos 2 caracteres.'; return; }
+
+  const selAvatar = document.querySelector('.avatar-opt.selected');
+  const selColor = document.querySelector('.color-opt.selected');
+  const selBanner = document.querySelector('.banner-opt.selected');
+
+  me.username = uname;
+  me.status = status;
+  me.avatar = selAvatar ? selAvatar.textContent : me.avatar;
+  me.color = selColor ? selColor.style.background : me.color;
+  me.banner = selBanner ? selBanner.style.background : (me.banner || BANNER_OPTS[0]);
+  me.photo = currentPhotoData || null;
+
+  await setShared('profile:'+me.code, me);
+  renderMe();
+  ok.textContent = 'Salvo!';
+  setTimeout(()=> closeSettings(), 700);
+}
+
+async function switchDevice(){
+  if(!confirm('Sair da sua conta neste aparelho? Seu perfil continua salvo — é só entrar de novo com seu código.')) return;
+  await deletePersonal('mycode');
+  closeSettings();
+  location.reload();
+}
+
+async function wipeProfile(){
+  if(!confirm('Isso vai apagar seu perfil (nome, avatar, cor). Suas mensagens já enviadas continuam no histórico. Tem certeza?')) return;
+  await deleteSharedKV('profile:'+me.code);
+  await deletePersonal('mycode');
+  location.reload();
+}
+
+/* ---------------- INIT ---------------- */
+async function init(){
+  const savedCode = await getPersonal('mycode');
+  if(savedCode){
+    const profile = await getShared('profile:'+savedCode);
+    if(profile){
+      me = profile;
+      await enterApp();
+      return;
+    }
+  }
+  document.getElementById('login-overlay').classList.remove('hidden');
+  document.getElementById('new-username').focus();
+}
+init();
+</script>
+</body>
+</html>
